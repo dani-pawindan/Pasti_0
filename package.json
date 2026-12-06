@@ -1,0 +1,16 @@
+
+{
+  "name": "pasti-0",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplikasi laporan transaksi PASTI 0",
+  "scripts": {
+    "build": "echo Build PASTI 0"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
