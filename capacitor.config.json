@@ -1,0 +1,9 @@
+
+{
+  "appId": "com.dani.pasti0",
+  "appName": "PASTI 0",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  }
+}
