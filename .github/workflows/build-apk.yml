@@ -28,7 +28,10 @@ jobs:
 
       - name: Install dependencies
         run: npm install
-
+      - name: Prepare website files
+        run: |
+          mkdir -p dist
+          cp index.html dist/
       - name: Add Android platform
         run: npx cap add android
 
