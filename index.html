@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#a30d22">
+<title>PASTI 0</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f6;color:#202124;font-family:Arial,sans-serif}
+header{background:linear-gradient(135deg,#7f0719,#c51632);color:#fff;padding:18px 16px 20px}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:12px;background:#fff;color:#a30d22;display:grid;place-items:center;font-weight:900;font-size:24px}
+h1{font-size:22px;margin:0}header small{color:#ffe1e5}header p{margin:17px 0 0;font-size:19px;font-weight:bold}
+.wrap{max-width:1100px;margin:auto;padding:14px}.panel{background:white;border-radius:13px;padding:14px;margin-bottom:13px;box-shadow:0 2px 9px #0000000a}
+.tabs{display:flex;gap:7px;overflow:auto;margin-bottom:13px}.tab{white-space:nowrap;border:1px solid #e6c4ca;background:white;color:#8d1025;padding:11px 14px;border-radius:9px;font-weight:bold}.tab.active{background:#a30d22;color:white}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}input,select{border:1px solid #d5d5d8;border-radius:8px;padding:11px;background:#fff;min-width:0}
+button{border:0;border-radius:8px;background:#a30d22;color:white;padding:11px 14px;font-weight:bold}button:disabled{opacity:.4}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{padding:13px;border-radius:10px;background:#fff1f3;border:1px solid #f5d7dc}
+.metric span{font-size:12px;color:#7d5360}.metric b{display:block;font-size:21px;color:#991329;margin-top:5px;overflow-wrap:anywhere}
+.section-title{font-size:16px;margin:0 0 12px}.muted{font-size:12px;color:#70757a}.tablewrap{overflow:auto;max-height:55vh;border:1px solid #eee;border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}th,td{padding:9px;border-bottom:1px solid #eee;text-align:left}th{background:#fff1f3;position:sticky;top:0}td.num{text-align:right}
+.receipt{white-space:pre-wrap;font-family:monospace;font-size:12px;background:#fafafa;border:1px dashed #bbb;padding:12px;overflow-wrap:anywhere}
+.hide{display:none}.notice{padding:10px;background:#fff4e5;border-radius:8px;color:#815300;font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.file{max-width:100%}.tag{display:inline-block;padding:4px 7px;border-radius:6px;background:#fff0d8;color:#815300;font-size:11px;font-weight:bold}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.two{display:grid;grid-template-columns:1fr 1fr;gap:13px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">P</div><div><h1>PASTI 0</h1><small>Smart Cash & Receipt Analyzer</small></div></div><p>Kontrol kasir, transaksi & struk</p></header>
+<main class="wrap">
+<section class="panel"><h3 class="section-title">Buka database</h3><div class="row"><input class="file" type="file" id="file" accept=".db,.sqlite,.sqlite3,.zip"><button id="open">Baca Database</button></div><div class="muted" id="status" style="margin-top:8px">Pilih file database .db atau ZIP yang berisi database.</div></section>
+<nav class="tabs"><button class="tab active" data-tab="report">Laporan Clerk</button><button class="tab" data-tab="transactions">Transaksi</button><button class="tab" data-tab="receipts">Cetak Struk</button></nav>
+<section id="report" class="view">
+<div class="panel"><h3 class="section-title">Filter Laporan</h3><div class="row"><label class="muted">Tanggal<br><input id="date" type="date"></label><label class="muted">Kasir<br><select id="cashier"><option value="">Semua kasir</option></select></label><button id="refresh">Tampilkan</button></div></div>
+<div class="panel"><h3 class="section-title">Ringkasan Kasir</h3><div class="grid">
+<div class="metric"><span>Total Tunai Bersih</span><b id="net">Rp0</b></div><div class="metric"><span>Jumlah Transaksi</span><b id="count">0</b></div><div class="metric"><span>Total Penjualan</span><b id="sales">Rp0</b></div>
+<div class="metric"><span>Total Kembalian</span><b id="change">Rp0</b></div><div class="metric"><span>Bon Top Up Virgo (dikecualikan)</span><b id="topupCount">0</b></div><div class="metric"><span>Bon Tunai yang dihitung</span><b id="cashCount">0</b></div>
+</div><div class="muted" id="formula" style="margin-top:12px">Tunai bersih = cash − change_pay, kecuali bon TOP UP KEMBALIAN VIRGO.</div></div>
+<div class="panel"><h3 class="section-title">Rincian Per Kasir</h3><div class="tablewrap"><table><thead><tr><th>ID Kasir</th><th>Transaksi</th><th>Bon Top Up Virgo</th><th>Tunai Bersih</th><th>Penjualan</th></tr></thead><tbody id="cashiers"><tr><td colspan="5">Buka database terlebih dahulu.</td></tr></tbody></table></div></div>
+</section>
+<section id="transactions" class="view hide"><div class="panel"><h3 class="section-title">Daftar Transaksi</h3><div class="row"><input id="txSearch" placeholder="Cari nomor bon / kasir" style="flex:1"><button id="txFind">Cari</button></div><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Waktu</th><th>No. Bon</th><th>Kasir</th><th>Total</th><th>Tunai Bersih</th><th>Status</th><th></th></tr></thead><tbody id="txRows"></tbody></table></div></div></section>
+<section id="receipts" class="view hide"><div class="panel"><h3 class="section-title">Pembaca Struk</h3><div class="row"><input id="receiptSearch" placeholder="Masukkan nomor bon" style="flex:1"><button id="receiptFind">Cari Struk</button></div><div id="receiptOutput" class="receipt" style="margin-top:12px">Struk akan tampil di sini setelah dicari.</div><div class="actions"><button id="print">Cetak Struk</button></div></div></section>
+<section class="panel"><div class="notice">Bon TOP UP KEMBALIAN VIRGO dikenali dari teks struk dan tidak dihitung sebagai uang tunai maupun kembalian kasir. Database asli tidak diubah. Periksa hasil dengan laporan POS resmi sebelum rekonsiliasi.</div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+let SQL,db=null,allTx=[],allReceipts=[],topupBills=new Set(),selectedReceipt='';
+const $=id=>document.getElementById(id);
+const fmt=n=>'Rp '+Math.round(Number(n)||0).toLocaleString('id-ID');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function normBill(v){return String(v??'').replace(/[^a-z0-9]/gi,'').toUpperCase()}
+function isTopupText(r){
+  const t=[r.header,r.body1,r.body2,r.body3,r.addtl1,r.addtl2,r.addtl3,r.footer].filter(Boolean).join(' ').toLowerCase();
+  const mentionsTopup=/top\s*[\-_]?\s*up|topup/.test(t);
+  const mentionsVirgo=/virgo/.test(t);
+  const mentionsChange=/kembalian/.test(t);
+  return mentionsTopup && (mentionsVirgo || mentionsChange);
+}
+async function loadLib(){
+  if(!window.initSqlJs||!window.JSZip)throw Error('Pustaka belum termuat. Periksa koneksi internet lalu coba lagi.');
+  SQL=await initSqlJs({locateFile:f=>'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/'+f});
+}
+function query(sql,args=[]){return db.exec(sql,args)}
+function dateDb(){const v=$('date').value;if(!v)return '';const [y,m,d]=v.split('-');return `${d}/${m}/${y}`}
+function setStatus(s){$('status').textContent=s}
+function isTopup(tx){return topupBills.has(normBill(tx.faktur))}
+function cashValue(tx){return isTopup(tx)?0:(Number(tx.cash)||0)}
+function changeValue(tx){return isTopup(tx)?0:(Number(tx.change_pay)||0)}
+function netCash(tx){return cashValue(tx)-changeValue(tx)}
+function loadTopupFacts(date){
+  topupBills=new Set();
+  const r=query("SELECT bill_no,header,body1,body2,body3,addtl1,addtl2,addtl3,footer FROM log_receipt_prn WHERE date_tx=?",[date]);
+  if(!r.length)return;
+  for(const x of r[0].values){
+    const rec={bill_no:x[0],header:x[1],body1:x[2],body2:x[3],body3:x[4],addtl1:x[5],addtl2:x[6],addtl3:x[7],footer:x[8]};
+    if(isTopupText(rec))topupBills.add(normBill(rec.bill_no));
+  }
+}
+$('open').onclick=async()=>{
+ const f=$('file').files[0];if(!f){setStatus('Pilih file terlebih dahulu.');return}
+ $('open').disabled=true;setStatus('Sedang membaca database...');
+ try{
+  await loadLib();let bytes=new Uint8Array(await f.arrayBuffer());
+  if(f.name.toLowerCase().endsWith('.zip')){
+   const z=await JSZip.loadAsync(bytes),files=Object.values(z.files).filter(x=>!x.dir&&/\.(db|sqlite|sqlite3)$/i.test(x.name));
+   if(!files.length)throw Error('File ZIP tidak berisi database SQLite.');
+   bytes=await files[0].async('uint8array');
+  }
+  db=new SQL.Database(bytes);
+  const names=query("SELECT name FROM sqlite_master WHERE type='table'");
+  const set=new Set(names[0].values.map(x=>x[0]));
+  if(!set.has('tx_tsale')||!set.has('log_receipt_prn'))throw Error('Struktur database tidak memiliki tabel transaksi/struk yang diperlukan.');
+  const dates=query("SELECT DISTINCT date_tx FROM tx_tsale ORDER BY date_tx");
+  const latest=dates[0]?.values?.at(-1)?.[0]||'';
+  if(latest){const m=String(latest).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);$('date').value=m?`${m[3]}-${m[2]}-${m[1]}`:String(latest).slice(0,10)}
+  setStatus('Database berhasil dibaca. Menyiapkan data bon Virgo...');
+  loadCashiers();refreshReport();
+ }catch(e){setStatus('Gagal: '+e.message);db=null}
+ finally{$('open').disabled=false}
+};
+function loadCashiers(){
+ const r=query("SELECT DISTINCT user_id FROM tx_tsale ORDER BY user_id");
+ $('cashier').innerHTML='<option value="">Semua kasir</option>'+(r[0]?.values||[]).map(x=>`<option value="${esc(x[0])}">${esc(x[0])}</option>`).join('');
+}
+function getFilteredTx(){
+ const d=dateDb(),c=$('cashier').value;
+ let sql="SELECT time_tx,faktur,user_id,total_faktur,cash,change_pay FROM tx_tsale WHERE date_tx=?";
+ const args=[d];if(c){sql+=" AND user_id=?";args.push(c)}
+ sql+=" ORDER BY time_tx";
+ const r=query(sql,args);return r.length?r[0].values.map(x=>({time:x[0],faktur:x[1],cashier:x[2],total:Number(x[3])||0,cash:Number(x[4])||0,change:Number(x[5])||0})): [];
+}
+function refreshReport(){
+ if(!db)return;
+ const d=dateDb();if(!d){setStatus('Pilih tanggal laporan.');return}
+ loadTopupFacts(d);
+ const rows=getFilteredTx();
+ const normal=rows.filter(x=>!isTopup(x)),topups=rows.filter(isTopup);
+ const cash=normal.reduce((s,x)=>s+x.cash,0),change=normal.reduce((s,x)=>s+x.change,0);
+ const net=cash-change,sales=normal.reduce((s,x)=>s+x.total,0);
+ $('net').textContent=fmt(net);$('count').textContent=rows.length.toLocaleString('id-ID');
+ $('sales').textContent=fmt(sales);$('change').textContent=fmt(change);
+ $('topupCount').textContent=topups.length.toLocaleString('id-ID');
+ $('cashCount').textContent=normal.length.toLocaleString('id-ID');
+ $('formula').textContent=`Bon normal: ${fmt(cash)} cash − ${fmt(change)} kembalian = ${fmt(net)}. ${topups.length} bon TOP UP KEMBALIAN VIRGO dikecualikan dari cash dan kembalian.`;
+ const groups={};
+ for(const x of rows){
+  const k=x.cashier||'Tidak diketahui';
+  groups[k]??={n:0,topup:0,cash:0,change:0,sales:0};
+  const g=groups[k];g.n++;
+  if(isTopup(x)){g.topup++;continue}
+  g.cash+=x.cash;g.change+=x.change;g.sales+=x.total;
+ }
+ const entries=Object.entries(groups);
+ $('cashiers').innerHTML=entries.length?entries.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.n}</td><td>${v.topup}</td><td>${fmt(v.cash-v.change)}</td><td>${fmt(v.sales)}</td></tr>`).join(''):'<tr><td colspan="5">Tidak ada transaksi.</td></tr>';
+ allTx=rows;renderTx(rows);
+ setStatus(`Database terbaca · ${rows.length} transaksi tanggal ${d} · ${topups.length} bon top up Virgo dikecualikan.`);
+}
+function renderTx(rows){
+ $('txRows').innerHTML=rows.length?rows.map(x=>`<tr><td>${esc(x.time)}</td><td>${esc(x.faktur)}</td><td>${esc(x.cashier)}</td><td>${fmt(x.total)}</td><td>${fmt(netCash(x))}</td><td>${isTopup(x)?'<span class="tag">TOP UP VIRGO · BUKAN CASH</span>':'Tunai / pembayaran biasa'}</td><td><button data-bill="${esc(x.faktur)}">Struk</button></td></tr>`).join(''):'<tr><td colspan="7">Tidak ada data transaksi.</td></tr>';
+ $('txRows').querySelectorAll('button[data-bill]').forEach(b=>b.onclick=()=>showReceipt(b.dataset.bill));
+}
+$('refresh').onclick=refreshReport;$('date').onchange=refreshReport;$('cashier').onchange=refreshReport;
+$('txFind').onclick=()=>{const s=$('txSearch').value.toLowerCase();renderTx(allTx.filter(x=>[x.faktur,x.cashier,x.time].join(' ').toLowerCase().includes(s)))};
+function showReceipt(bill){
+ if(!db)return;
+ const r=query("SELECT header,body1,body2,body3,addtl1,addtl2,addtl3,footer FROM log_receipt_prn WHERE bill_no=? AND date_tx=? ORDER BY date_create DESC LIMIT 1",[bill,dateDb()]);
+ if(!r.length){$('receiptOutput').textContent='Struk tidak ditemukan untuk nomor bon dan tanggal tersebut.';return}
+ selectedReceipt=r[0].values[0].filter(Boolean).join('\n');
+ $('receiptOutput').textContent=selectedReceipt;$('receiptSearch').value=bill;
+ document.querySelector('[data-tab="receipts"]').click();
+}
+$('receiptFind').onclick=()=>showReceipt($('receiptSearch').value.trim());
+$('print').onclick=()=>{
+ if(!selectedReceipt)return;
+ const w=window.open('','_blank');if(!w){alert('Izinkan pop-up untuk mencetak struk.');return}
+ w.document.write('<pre style="font:12px monospace;white-space:pre-wrap">'+esc(selectedReceipt)+'</pre>');w.document.close();w.print();
+};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hide',x.id!==b.dataset.tab));
+});
+</script>
+</body>
+</html>
